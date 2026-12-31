@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>声笺</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/ui.css">
+<script defer src="/ui.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><img src="/mark.svg" width="43" height="43" alt=""><h1>声笺</h1></div>
+  <span class="muted subhead">用我的声音朗读</span><span class="grow"></span>
+  <div class="local" id="local"><i></i><span id="location">正在连接本机</span></div>
+  <button class="quiet" id="apiOpen" data-icon="sliders">改稿接口</button>
+  <button class="icon" id="helpOpen" data-icon="help" title="使用说明" aria-label="使用说明"></button>
+</header>
+<div id="onboarding" class="panel first" hidden>
+  <div class="welcome">
+    <div class="motif" aria-hidden="true"></div>
+    <p class="overline" id="welcomeTag"></p>
+    <h2 id="welcomeTitle">准备你的声音</h2>
+    <p id="welcomeBody"></p>
+    <div id="installAction">
+      <button class="primary" id="install" data-icon="down">准备本机组件</button>
+      <p id="space" class="hint"></p>
+    </div>
+    <div id="addAction" hidden><button class="primary" id="begin" data-icon="plus">添加录音</button></div>
+    <div class="firstJob" id="firstJob" hidden>
+      <div class="row"><span id="firstMessage"></span><span class="grow"></span><button class="link" id="cancelInitial">取消</button></div>
+      <progress max="1" value="0"></progress>
+      <div class="hint" id="firstDetail"></div>
+    </div>
+    <p class="danger" role="alert" id="firstError"></p>
+  </div>
+</div>
+<section id="workspace" hidden>
+  <div class="desk">
+    <article class="panel manuscript">
+      <div class="row top">
+        <h2>朗读稿</h2><span id="count" class="hint">0 字</span><span class="grow"></span>
+        <button class="quiet" id="fill">示例</button>
+        <button class="quiet" id="clear">清空</button><b class="rule"></b>
+        <button class="link" id="rewriteOpen" data-icon="pen">按口吻改稿</button>
+      </div>
+      <div class="editor">
+        <pre id="backdrop" aria-hidden="true"></pre>
+        <textarea autocomplete="off" id="draft" aria-label="朗读稿" spellcheck="false" maxlength="16000" placeholder="输入或粘贴一段想说的话……"></textarea>
+      </div>
+      <div class="row toolbar">
+        <button id="stress" class="chip tint" data-icon="high" title="选中文字加上重读，再点一次取消">重读</button>
+        <button id="short" class="chip" title="在光标或选中文字后插入短停">短停</button>
+        <button id="long" class="chip" title="在光标或选中文字后插入长停">长停</button>
+        <span class="grow"></span><button id="suggest" class="link" data-icon="lines">试断句</button>
+      </div>
+    </article>
+    <aside class="panel options">
+      <div class="row"><h2>我的声音</h2><span class="grow"></span><button class="link" id="add" data-icon="plus">添加</button></div>
+      <div class="row picker"><select aria-label="选择声音" id="voice"></select><button id="voiceOpen" class="chip" title="试听和管理参考片段">管理</button></div>
+      <div class="row personality">
+        <h2>人格</h2><span class="grow"></span>
+        <button class="link" data-icon="sliders" id="tune">调节</button>
+      </div>
+      <div class="choices" id="choices"></div>
+      <div class="row pace"><span>语速</span><span class="grow"></span>
+        <button id="slower" aria-label="减慢语速" class="icon" data-icon="minus"></button><output id="speed"></output>
+        <button id="faster" aria-label="加快语速" class="icon" data-icon="plus"></button>
+      </div>
+      <button id="speak" class="primary" data-icon="wave">生成语音</button>
+    </aside>
+  </div>
+  <article class="panel player">
+    <div id="playing">
+      <div class="row">
+        <h2 id="take">试听</h2><span id="takeNote" class="hint"></span><span class="grow"></span>
+        <button class="chip" id="swap" title="切换最近两次生成的音频，不需要重新合成" hidden>听上一版</button>
+        <button class="quiet" disabled id="export" data-icon="down">导出 WAV</button>
+      </div>
+      <div class="row transport">
+        <button id="toggle" disabled aria-label="播放" class="round" data-icon="play"></button>
+        <div id="wave" class="grow"><canvas></canvas><input type="range" min="0" max="1000" value="0" aria-label="播放位置"></div>
+        <time id="clock">0:00 / 0:00</time>
+      </div>
+    </div>
+    <div id="busy" hidden>
+      <div class="row"><span class="spin"></span><h2 id="message">正在准备</h2><span class="grow"></span><span id="elapsed" class="hint"></span><button id="cancel" class="link">取消</button></div>
+      <progress max="1" value="0"></progress><p class="hint" id="detail"></p>
+    </div>
+  </article>
+  <footer class="row"><span id="notice" role="status">关闭前请导出需要保留的音频。朗读稿不会保存。</span><span class="grow"></span><span id="shortcut"></span></footer>
+</section>
+</main>
+<dialog id="importDialog">
+  <div class="row"><h2>添加我的声音</h2><span class="grow"></span><button class="icon close" aria-label="关闭" data-icon="x"></button></div>
+  <p>选择一段约十分钟的中文独白，也可以一次选多条。请用同一人的清晰录音，尽量避免配乐、回声和他人插话。</p>
+  <label>声音名称<input id="voiceName" maxlength="36" autocomplete="off"></label>
+  <button id="drop" class="drop" data-icon="up"><b id="filenames">点按或把录音拖到这里</b><span>WAV · M4A · MP3 · AAC · AIFF · FLAC · OGG</span></button>
+  <input id="files" type="file" multiple accept=".wav,.m4a,.mp3,.aac,.aiff,.aif,.flac,.ogg,.webm,.caf" hidden>
+  <p class="hint">全程在本机分析。只保留选中的短片段、对应转写和统计特征。建议在“管理”中确认转写。</p>
+  <label class="check"><input type="checkbox" id="quiet" checked>低占用分析 · 单线程识别，方便同时做其他事</label>
+  <label class="check"><input type="checkbox" id="consent">我本人录制了这段声音，或已获得说话者的明确授权。</label>
+  <div class="error" role="alert"></div>
+  <div class="actions"><button class="chip close">取消</button><button class="primary" id="importGo" disabled>开始分析</button></div>
+</dialog>
+<dialog id="voiceDialog">
+  <div class="row"><h2>声音与参考片段</h2><span class="grow"></span><button class="icon close" data-icon="x" aria-label="关闭"></button></div>
+  <div class="stats" id="stats"></div>
+  <label>名称<input id="manageName" maxlength="36"></label>
+  <label>参考原声<select id="refPick"></select></label>
+  <audio controls preload="none" id="raw"></audio>
+  <label>这段录音里实际说的话<textarea autocomplete="off" id="refText" rows="3" maxlength="200" spellcheck="false"></textarea></label>
+  <p class="hint">听原声后可修正识别错误。这里的文字只用来匹配原声。想指定朗读时的参考片段，请打开“人格 · 调节”。</p>
+  <div class="error" role="alert"></div>
+  <div class="actions"><button id="removeVoice" class="danger plain">移除声音</button><span class="grow"></span><button class="chip close">取消</button><button id="voiceSave" class="primary">保存</button></div>
+</dialog>
+<dialog id="tuneDialog">
+  <div class="row"><h2>调节人格</h2><span class="grow"></span><button class="icon close" data-icon="x" aria-label="关闭"></button></div>
+  <div class="two"><label>人格名称<input id="personaName" maxlength="22"></label><label>参考音<select id="anchor"></select></label></div>
+  <div id="ranges"></div>
+  <label>改稿口吻<textarea autocomplete="off" id="personaNote" spellcheck="false" rows="3" maxlength="600" placeholder="例如，口语自然，保留我的疑问和限定条件。"></textarea></label>
+  <p class="hint">前五项直接影响本机合成。口吻要求只在你主动使用“按口吻改稿”时发送。</p>
+  <div class="error" role="alert"></div>
+  <div class="actions"><button class="quiet" id="resetStyle">恢复预设</button><button id="removeStyle" class="danger plain" hidden>删除</button><span class="grow"></span>
+    <button id="newStyle" class="chip">存为新人格</button><button id="styleSave" class="primary">保存</button></div>
+</dialog>
+<dialog id="configDialog">
+  <div class="row"><h2>改稿接口</h2><span class="grow"></span><button class="icon close" data-icon="x" aria-label="关闭"></button></div>
+  <p>仅使用兼容 OpenAI Chat Completions 的文字接口。建声和朗读都不需要密钥。</p>
+  <label>基础地址<input id="address" type="url" placeholder="https://example.org/v1" spellcheck="false" autocomplete="off"></label>
+  <label>模型名<input id="model" placeholder="服务商提供的模型名" spellcheck="false" autocomplete="off"></label>
+  <label>API 密钥<input id="key" type="password" placeholder="本地免鉴权服务可留空" autocomplete="off" spellcheck="false"></label>
+  <label class="check"><input type="checkbox" id="remember"><span id="rememberLabel">记住此接口的密钥</span></label>
+  <p class="hint">只在点击“发送文字并改稿”后联系所填地址。请核对服务方的数据保留和计费方式。</p>
+  <div class="error" role="alert"></div>
+  <div class="actions"><button class="danger plain" id="forget">清除配置</button><span class="grow"></span><button class="chip close">取消</button><button class="primary" id="apiSave">保存设置</button></div>
+</dialog>
+<dialog id="editDialog">
+  <div class="row"><h2>按口吻改稿</h2><span class="grow"></span><button class="icon close" data-icon="x" aria-label="关闭"></button></div>
+  <p id="editInfo"></p>
+  <div class="two"><label>原稿<textarea autocomplete="off" id="original" readonly spellcheck="false"></textarea></label><label>改稿预览 · 可编辑<textarea autocomplete="off" id="revised" spellcheck="false" maxlength="16000" placeholder="对照原稿，核实人名、日期、金额、语气和条件后再采用。"></textarea></label></div>
+  <label>本次口吻要求<textarea autocomplete="off" id="note" spellcheck="false" rows="2" maxlength="600"></textarea></label>
+  <p class="hint">发送原稿、口吻要求和模型名。不会发送录音、参考转写或其他稿件。</p>
+  <p id="difference" role="status"></p>
+  <div class="error" role="alert"></div>
+  <div class="actions"><button class="quiet close">保留原稿</button><span class="grow"></span><button class="chip tint" id="doEdit">发送文字并改稿</button><button class="primary" disabled id="accept">采用改稿</button></div>
+</dialog>
+<dialog id="helpDialog">
+  <div class="row"><h2>用自己的声音朗读</h2><span class="grow"></span><button class="icon close" aria-label="关闭" data-icon="x"></button></div>
+  <h3>一段录音，多种说话方式</h3><p>说话方式是可调的表达预设。自动选音会按句长、问句和语气选取参考，也可以在调节里固定一个片段。</p>
+  <h3>标记朗读稿</h3><p>咱们【明天下午】在书店门口见｜你看行吗？</p>
+  <p>选词后点“重读”，再点一次可取消。｜表示短停，‖ 表示长停，换行另起一段。常规标点自然处理。“试断句”对没有标点的长句给出建议。</p>
+  <h3>本机数据</h3><p>只有主动改稿才会向你配置的接口发送原稿和口吻要求。更改重读、停顿和语速时会尽量沿用刚才的声音。可以对比最近两次生成的版本。退出前请导出要保留的音频。</p>
+  <p class="hint" id="credits"></p>
+  <div class="actions"><button class="primary close">知道了</button></div>
+</dialog>
+<dialog id="confirmDialog"><h2 id="confirmTitle"></h2><p id="confirmBody"></p>
+<div class="actions"><button class="chip close">取消</button><button id="yes" class="primary">确认</button></div></dialog>
+<audio preload="auto" id="audio"></audio>
+</body>
+</html>
